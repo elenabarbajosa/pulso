@@ -4,12 +4,23 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Pulso · Inteligencia personal de salud", template: "%s · Pulso" },
   description: "Panel personal de salud y rendimiento basado en WHOOP. Multiusuario, con modo demo.",
+  applicationName: "Pulso",
   robots: { index: false, follow: false },
+  appleWebApp: {
+    capable: true,
+    title: "Pulso",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f2f2f7" }, { media: "(prefers-color-scheme: dark)", color: "#000000" }],
 };
 

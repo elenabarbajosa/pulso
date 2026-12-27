@@ -56,7 +56,7 @@ export function Shell({ children }: { children: ReactNode }) {
         .bottom{display:none}
         @media (max-width:1023px){.shell{grid-template-columns:minmax(0,1fr)!important}.side{display:none}.bottom{display:flex}}
         main.content{padding:24px 28px 40px;max-width:1500px;width:100%;margin-inline:auto}
-        @media (max-width:639px){main.content{padding:16px 14px 96px}}
+        @media (max-width:639px){main.content{padding:16px 14px calc(96px + env(safe-area-inset-bottom))}}
       `}</style>
       <aside className="side no-print" aria-label={t("nav.label")}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "4px 10px 16px" }}>
