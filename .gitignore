@@ -1,0 +1,18 @@
+# dependencias y build
+node_modules
+.next
+out
+build
+*.tsbuildinfo
+next-env.d.ts
+
+# secretos y entorno local
+.env
+.env.local
+.env.*.local
+.vercel
+
+# varios
+.DS_Store
+*.log
+coverage
