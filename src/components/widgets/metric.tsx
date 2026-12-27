@@ -10,6 +10,7 @@ import { useApp } from "../app-provider";
 import { Empty } from "../ui";
 import { Ring, SeriesChart, Spark } from "../charts/basic";
 import { WidgetShell, type WidgetProps } from "./shell";
+import { useIsMobile, useIsNarrow } from "@/hooks/media-query";
 
 export const METRIC_COLOR: Record<string, string> = {
   recovery: "var(--c1)", hrv: "var(--c2)", rhr: "var(--c3)", spo2: "var(--c2)", skinTemp: "var(--c3)", resp: "var(--c4)", sleepHours: "var(--c2)", sleepPerf: "var(--c2)", strain: "var(--c3)", kcal: "var(--c3)",
@@ -49,6 +50,8 @@ export function dayWindow(days: EnrichedDay[], from: string, to: string) {
 
 export function MetricWidget({ metric, p }: { metric: MetricKey; p: WidgetProps }) {
   const { days, t, locale, goals } = useApp();
+  const isMobile = useIsMobile();
+  const isNarrow = useIsNarrow();
   const m = METRICS[metric];
   const color = METRIC_COLOR[metric] ?? "var(--c1)";
   const upTo = useMemo(() => days.filter((d) => d.date <= p.range.to), [days, p.range.to]);
@@ -77,22 +80,23 @@ export function MetricWidget({ metric, p }: { metric: MetricKey; p: WidgetProps 
   }
 
   const valueBlock = (big: number) => (
-    <div style={{ display: "flex", alignItems: "baseline", gap: 6, flexWrap: "wrap" }}>
-      <span className="big" style={{ fontSize: big, color: metric === "recovery" ? colorFor(latest) : undefined }}>{fmtMetric(metric, latest, locale)}</span>
+    <div style={{ display: "flex", alignItems: "baseline", gap: 6, flexWrap: "nowrap" }}>
+      <span className={`big${metric === "sleepHours" ? " hm" : ""}`} style={{ fontSize: big, color: metric === "recovery" ? colorFor(latest) : undefined }}>{fmtMetric(metric, latest, locale)}</span>
       {unit && metric !== "sleepHours" && <span className="muted" style={{ fontSize: Math.max(12, big * 0.3) }}>{unit}</span>}
     </div>
   );
 
   // Anillo
   if (p.viz === "ring") {
+    const ringSize = p.size === "S" ? (isNarrow ? 80 : isMobile ? 88 : 104) : isMobile ? 112 : 140;
     return (
       <WidgetShell meta={p.meta}>
-        <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 16, flexWrap: "wrap" }}>
-          <Ring value={latest} color={metric === "recovery" ? colorFor(latest) : color} size={p.size === "S" ? 104 : 140} label={t(`m.${metric}`)} sub={unit === "%" ? "%" : unit} />
+        <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: isMobile ? 10 : 16, flexWrap: "wrap", minHeight: 0 }}>
+          <Ring value={latest} color={metric === "recovery" ? colorFor(latest) : color} size={ringSize} stroke={isMobile ? 9 : 12} label={t(`m.${metric}`)} sub={unit === "%" ? "%" : unit} />
           {p.size !== "S" && (
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6, minWidth: 0 }}>
               <StatusChip snap={snap} />
-              <span className="muted" style={{ fontSize: 13 }}>{t("common.avgPeriod")}: <b className="num">{fmtMetric(metric, meanV, locale)} {unit}</b></span>
+              <span className="muted" style={{ fontSize: isMobile ? 12 : 13, lineHeight: 1.35 }}>{t("common.avgPeriod")}: <b className="num hm">{fmtMetric(metric, meanV, locale)} {unit}</b></span>
               {snap.baseline && <span className="muted" style={{ fontSize: 13 }}>{t("common.baseline")}: <b className="num">{num(snap.baseline.lo, m.decimals, locale)}–{num(snap.baseline.hi, m.decimals, locale)}</b></span>}
             </div>
           )}
@@ -105,11 +109,12 @@ export function MetricWidget({ metric, p }: { metric: MetricKey; p: WidgetProps 
   // Valor + mini línea
   if (p.viz === "value") {
     const small = p.size === "S";
+    const big = small ? (isMobile ? 32 : 38) : isMobile ? 42 : 52;
     return (
       <WidgetShell meta={p.meta}>
-        <div style={{ height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 6 }}>
+        <div style={{ height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 6, minHeight: 0 }}>
           <div>
-            {valueBlock(small ? 38 : 52)}
+            {valueBlock(big)}
             <div style={{ marginTop: 6, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               <StatusChip snap={snap} />
               {!small && <DeltaBadge diff={cmp.diff} pct={cmp.pct} unit={unit} decimals={m.decimals} goodUp={goodUp} />}
@@ -128,9 +133,9 @@ export function MetricWidget({ metric, p }: { metric: MetricKey; p: WidgetProps 
   return (
     <WidgetShell meta={p.meta} right={<StatusChip snap={snap} />}>
       <div style={{ height: "100%", display: "flex", flexDirection: "column", gap: 6 }}>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-          {valueBlock(p.size === "S" ? 30 : 36)}
-          <span className="muted" style={{ fontSize: 12 }}>{t("common.avgPeriod")} <b className="num">{fmtMetric(metric, meanV, locale)}</b> · <DeltaBadge diff={cmp.diff} pct={cmp.pct} unit={unit} decimals={m.decimals} goodUp={goodUp} /></span>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: isMobile ? "wrap" : "nowrap", minWidth: 0 }}>
+          {valueBlock(p.size === "S" ? (isMobile ? 26 : 30) : isMobile ? 30 : 36)}
+          <span className="muted" style={{ fontSize: 11, lineHeight: 1.35, minWidth: 0 }}>{t("common.avgPeriod")} <b className="num hm">{fmtMetric(metric, meanV, locale)}</b>{!isMobile && <> · <DeltaBadge diff={cmp.diff} pct={cmp.pct} unit={unit} decimals={m.decimals} goodUp={goodUp} /></>}</span>
         </div>
         <div style={{ flex: 1, minHeight: 0 }}>
           <SeriesChart data={pts} metric={metric} kind={chartKind} baseline={showBaseline ? snap.baseline : null} target={target} color={color} />

@@ -9,6 +9,7 @@ import { useApp } from "../app-provider";
 import { Empty, Toggle } from "../ui";
 import { YearStrip } from "../charts/special";
 import { WidgetShell, type WidgetProps } from "./shell";
+import { useIsMobile } from "@/hooks/media-query";
 
 export function HuellaTimeline({ p }: { p: WidgetProps }) {
   const { days, today, t } = useApp();
@@ -23,6 +24,7 @@ export function HuellaTimeline({ p }: { p: WidgetProps }) {
 
 export function TripsImpact({ p }: { p: WidgetProps }) {
   const { days, t, locale } = useApp();
+  const isMobile = useIsMobile();
   const year = days.filter((d) => d.date <= p.range.to).slice(-365);
   const trips = useMemo(() => tripsOf(year).reverse(), [year]);
   const nonTrip = year.filter((d) => !d.journal?.city);
@@ -35,8 +37,8 @@ export function TripsImpact({ p }: { p: WidgetProps }) {
       <div style={{ height: "100%", display: "flex", flexDirection: "column", gap: 10 }}>
         {eff ? (
           <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
-            <div><div className="big" style={{ fontSize: 30 }}>{signed(eff.diff, 0, locale)}<span className="muted" style={{ fontSize: 14 }}> pts</span></div><div className="muted" style={{ fontSize: 12 }}>{t("m.recovery")} · {t("trips.vsHome")} (n={eff.nA}/{eff.nB})</div></div>
-            {effH && <div><div className="big" style={{ fontSize: 30 }}>{signed(effH.diff, 0, locale)}<span className="muted" style={{ fontSize: 14 }}> ms</span></div><div className="muted" style={{ fontSize: 12 }}>{t("m.hrv")}</div></div>}
+            <div><div className="big" style={{ fontSize: isMobile ? 22 : 30 }}>{signed(eff.diff, 0, locale)}<span className="muted" style={{ fontSize: 13 }}> pts</span></div><div className="muted" style={{ fontSize: 11, lineHeight: 1.35 }}>{t("m.recovery")} · {t("trips.vsHome")} (n={eff.nA}/{eff.nB})</div></div>
+            {effH && <div><div className="big" style={{ fontSize: isMobile ? 22 : 30 }}>{signed(effH.diff, 0, locale)}<span className="muted" style={{ fontSize: 13 }}> ms</span></div><div className="muted" style={{ fontSize: 11 }}>{t("m.hrv")}</div></div>}
           </div>
         ) : <div className="muted" style={{ fontSize: 13 }}>{t("trips.few")}</div>}
         <div className="table-wrap" style={{ overflow: "auto", flex: 1 }}>
@@ -149,7 +151,7 @@ export function Goals({ p }: { p: WidgetProps }) {
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 14, alignContent: "center", height: "100%" }}>
         {rows.map((r) => (
           <div key={r.l} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 4 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}><span>{r.l}</span><span className="num"><b>{r.fmt(r.v)}</b> <span className="muted">/ {r.l === t("goals.sleep") ? hm(r.target) : r.l === t("goals.recovery") ? `${r.target} %` : r.target}</span></span></div>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13, flexWrap: "wrap" }}><span style={{ minWidth: 0 }}>{r.l}</span><span className="num hm" style={{ flex: "none", textAlign: "right" }}><b>{r.fmt(r.v)}</b> <span className="muted">/ {r.l === t("goals.sleep") ? hm(r.target) : r.l === t("goals.recovery") ? `${r.target}\u00a0%` : r.target}</span></span></div>
             <div style={{ height: 8, background: "var(--surface2)", borderRadius: 4 }} role="progressbar" aria-valuenow={Math.round(Math.min(1, r.pct) * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={r.l}>
               <div style={{ height: 8, borderRadius: 4, width: `${Math.min(1, r.pct) * 100}%`, background: r.pct >= 1 ? "var(--ok)" : "var(--c2)" }} />
             </div>

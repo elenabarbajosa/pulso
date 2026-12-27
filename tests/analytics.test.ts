@@ -88,7 +88,7 @@ describe("formato español", () => {
     expect(num(7.4, 1)).toBe("7,4");
     expect(num(null)).toBe("—");
     expect(dmy("2026-12-27")).toBe("27/12/2026");
-    expect(hm(7.4)).toBe("7 h 24 min");
+    expect(hm(7.4)).toBe("7\u00a0h\u00a024\u00a0min");
   });
   it("CSV neutraliza fórmulas y escapa", () => {
     expect(csvCell("=SUM(A1)")).toBe("'=SUM(A1)");

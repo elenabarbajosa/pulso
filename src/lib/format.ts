@@ -20,11 +20,12 @@ export function signed(v: number | null | undefined, decimals = 0, l: Locale = "
   return v > 0 ? `+${s}` : `−${s}`;
 }
 
-/** Horas decimales → "7 h 24 min" */
+/** Horas decimales → "7 h 24 min" (espacios inseparables para evitar saltos de línea) */
 export function hm(h: number | null | undefined): string {
   if (h == null || Number.isNaN(h)) return "—";
   const total = Math.round(h * 60);
-  return `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, "0")} min`;
+  const nbsp = "\u00a0";
+  return `${Math.floor(total / 60)}${nbsp}h${nbsp}${String(total % 60).padStart(2, "0")}${nbsp}min`;
 }
 
 /** YYYY-MM-DD → dd/mm/aaaa */

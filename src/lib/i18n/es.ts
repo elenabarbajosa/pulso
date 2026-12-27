@@ -21,7 +21,7 @@ export const es: Record<string, string> = {
   "nav.lifestyle.desc": "Viajes, hábitos y diario, y cómo se asocian con tu fisiología.",
   "nav.reports.desc": "Informes diarios, semanales, mensuales, trimestrales y anuales.",
   // demo y conexión
-  "demo.banner": "Modo demostración.", "demo.bannerText": "Todos los datos son ficticios y se guardan solo en este navegador.", "demo.exit": "Salir de la demo", "demo.dataLabel": "Datos ficticios (demo)",
+  "demo.banner": "Modo demostración.", "demo.bannerText": "Todos los datos son ficticios y se guardan solo en este navegador.", "demo.bannerShort": "Datos ficticios.", "demo.exit": "Salir de la demo", "demo.dataLabel": "Datos ficticios (demo)",
   "demo.sync": "Datos de demostración",
   "conn.none": "WHOOP sin conectar", "conn.connect": "Conectar WHOOP", "conn.howto": "Cómo conectar", "conn.reconnect": "Reconectar", "conn.error": "Error", "conn.ok": "Conectado",
   "conn.last": "Última sincronización:", "conn.never": "Aún sin sincronizar", "conn.sync": "Sincronizar", "conn.syncing": "Sincronizando…", "conn.connectWhoop": "Conectar con WHOOP",

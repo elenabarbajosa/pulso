@@ -53,7 +53,7 @@ function SortableCell({ item, view, edit, dispatch, onConfigure }: { item: Widge
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: item.id, disabled: !edit });
   const name = t(`w.${item.widget}.name`);
   return (
-    <div ref={setNodeRef} className={`sz-${item.size} ${edit ? "edit-ring" : ""}`} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.55 : item.hidden ? 0.45 : 1, position: "relative", zIndex: isDragging ? 20 : undefined, borderRadius: "var(--radius)", minWidth: 0 }}>
+    <div ref={setNodeRef} className={`sz-${item.size} dash-cell ${edit ? "edit-ring" : ""}`} data-size={item.size} data-widget={item.widget} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.55 : item.hidden ? 0.45 : 1, position: "relative", zIndex: isDragging ? 20 : undefined, borderRadius: "var(--radius)", minWidth: 0, minHeight: 0 }}>
       {edit && (
         <div className="no-print" style={{ position: "absolute", top: 6, right: 6, zIndex: 10, display: "flex", gap: 2, background: "var(--surface)", border: "1px solid color-mix(in srgb, var(--text) 18%, transparent)", borderRadius: 10, padding: 2, boxShadow: "0 4px 14px rgba(0,0,0,.18)" }}>
           <button ref={setActivatorNodeRef} {...attributes} {...listeners} className="btn btn-ghost btn-sm btn-icon" style={{ cursor: "grab", touchAction: "none" }} aria-label={`${t("edit.drag")}: ${name}`}><GripVertical size={16} /></button>

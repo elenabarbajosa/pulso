@@ -8,6 +8,7 @@ import { tripsOf } from "@/lib/analytics";
 import { addDays, diffDays, weekday } from "@/lib/time";
 import { dmy, hm, num, shortDate } from "@/lib/format";
 import { useApp } from "../app-provider";
+import { useIsMobile, useIsNarrow } from "@/hooks/media-query";
 import { Seg } from "../ui";
 
 const bandColor = (v: number | null) => {
@@ -109,7 +110,7 @@ export function YearStrip({ days, today }: { days: EnrichedDay[]; today: string 
             <Mini label={t("m.recovery")} v={cur.recovery == null ? "—" : `${cur.recovery} %`} />
             <Mini label={t("m.hrv")} v={cur.hrv == null ? "—" : `${cur.hrv} ms`} />
             <Mini label={t("m.rhr")} v={cur.rhr == null ? "—" : `${cur.rhr} lpm`} />
-            <Mini label={t("m.sleepHours")} v={hm(cur.sleepHours)} />
+            <Mini label={t("m.sleepHours")} v={hm(cur.sleepHours)} className="hm" />
             <Mini label={t("m.strain")} v={num(cur.strain, 1, locale)} />
             {cur.journal?.city && <span className="chip">✈ {cur.journal.city}</span>}
           </>
@@ -120,19 +121,21 @@ export function YearStrip({ days, today }: { days: EnrichedDay[]; today: string 
     </div>
   );
 }
-const Mini = ({ label, v }: { label: string; v: string }) => (
-  <span style={{ fontSize: 13 }}><span className="muted">{label} </span><span className="num" style={{ fontWeight: 600 }}>{v}</span></span>
+const Mini = ({ label, v, className }: { label: string; v: string; className?: string }) => (
+  <span style={{ fontSize: 13 }}><span className="muted">{label} </span><span className={`num${className ? ` ${className}` : ""}`} style={{ fontWeight: 600 }}>{v}</span></span>
 );
 
 // ───────── Calendario de recuperación (53 semanas) ─────────
 export function CalendarHeat({ days, today, metric = "recovery" as MetricKey }: { days: EnrichedDay[]; today: string; metric?: MetricKey }) {
   const { t, locale } = useApp();
+  const isMobile = useIsMobile();
+  const isNarrow = useIsNarrow();
   const byDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days]);
   const weeks = 53;
   const lastMon = addDays(today, -weekday(today));
   const startMon = addDays(lastMon, -(weeks - 1) * 7);
-  const cell = 14;
-  const gap = 3;
+  const cell = isNarrow ? 9 : isMobile ? 11 : 14;
+  const gap = isMobile ? 2 : 3;
   return (
     <div style={{ overflowX: "auto", paddingBottom: 6 }}>
       <svg width={weeks * (cell + gap) + 26} height={7 * (cell + gap) + 18} role="img" aria-label={t("w.recovery-calendar.name")}>

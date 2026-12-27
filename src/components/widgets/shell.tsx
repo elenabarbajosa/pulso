@@ -22,15 +22,15 @@ export function WidgetShell({ meta, children, right, pad = true }: { meta: Widge
   const method = t(`w.${meta.id}.method`);
   const hasMethod = method !== `w.${meta.id}.method`;
   return (
-    <section className="card rise" aria-label={t(`w.${meta.id}.name`)} style={{ height: "100%", display: "flex", flexDirection: "column", gap: 10, overflow: "hidden", padding: pad ? undefined : 0 }}>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, minHeight: 24, padding: pad ? 0 : "var(--pad) var(--pad) 0" }}>
-        <h3 className="tile-title" style={{ fontFamily: "var(--font-body)", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t(`w.${meta.id}.name`)}</h3>
+    <section className="card rise widget-card" aria-label={t(`w.${meta.id}.name`)} style={{ height: "100%", minHeight: 0, display: "flex", flexDirection: "column", gap: 10, overflow: "hidden", padding: pad ? undefined : 0 }}>
+      <header className="widget-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, minHeight: 24, padding: pad ? 0 : "var(--pad) var(--pad) 0" }}>
+        <h3 className="tile-title widget-title" style={{ fontFamily: "var(--font-body)", margin: 0 }}>{t(`w.${meta.id}.name`)}</h3>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
           {right}
           {(hasMethod || meta.composite) && <MethodInfo title={t("common.method")} body={hasMethod ? method : t("common.compositeNote")} />}
         </span>
       </header>
-      <div style={{ flex: 1, minHeight: 0, padding: pad ? 0 : "0 var(--pad) var(--pad)" }}>{children}</div>
+      <div className="widget-body" style={{ flex: 1, minHeight: 0, padding: pad ? 0 : "0 var(--pad) var(--pad)" }}>{children}</div>
     </section>
   );
 }

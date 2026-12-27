@@ -14,56 +14,67 @@ import { CalendarHeat, HuellaRadar } from "../charts/special";
 import { WidgetShell, type WidgetProps } from "./shell";
 import { StatusChip, colorFor, fmtMetric, METRIC_COLOR } from "./metric";
 import { renderInsight } from "../insight-text";
+import { useIsMobile, useIsNarrow } from "@/hooks/media-query";
 
 const win = (days: EnrichedDay[], from: string, to: string) => daysIn(days, { from, to });
+const minmaxRadar = (cap: number) => (typeof window !== "undefined" ? Math.min(cap, Math.max(220, window.innerWidth - 56)) : cap);
 
 // ───────── Resumen del día (anillos) ─────────
 export function DailySummary({ p }: { p: WidgetProps }) {
   const { days, t, locale } = useApp();
+  const isMobile = useIsMobile();
+  const isNarrow = useIsNarrow();
   const upTo = days.filter((d) => d.date <= p.range.to);
   const last = [...upTo].reverse().find((d) => d.recovery != null || d.sleepPerf != null || d.strain != null);
   if (!last) return <WidgetShell meta={p.meta}><Empty text={t("common.noDataPeriod")} hint={t("common.noDataHint")} /></WidgetShell>;
-  const compact = p.size === "M";
+  const compact = p.size === "M" && !isMobile;
+  const ringSize = isNarrow ? 64 : isMobile ? 72 : compact ? 92 : 120;
+  const ringStroke = isMobile ? 9 : 12;
+  const overlayInset = isNarrow ? 9 : isMobile ? 10 : compact ? 12 : 16;
+  const showMetrics = !compact;
   return (
-    <WidgetShell meta={p.meta} right={<span className="muted num" style={{ fontSize: 12 }}>{dmy(last.date)}</span>}>
-      <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "space-around", gap: 16, flexWrap: "wrap" }}>
-        {[
-          { v: last.recovery, c: colorFor(last.recovery), l: t("m.recovery"), sub: "%" },
-          { v: last.sleepPerf, c: "var(--c2)", l: t("m.sleepPerf"), sub: "%" },
-          { v: last.strain == null ? null : (last.strain / 21) * 100, c: "var(--c3)", l: t("m.strain"), sub: "", raw: last.strain },
-        ].map((r) => (
-          <div key={r.l} style={{ display: "grid", justifyItems: "center", gap: 6 }}>
-            <div style={{ position: "relative" }}>
-              <Ring value={r.v} color={r.c} size={compact ? 92 : 120} label={r.l} sub={r.sub} />
-              {r.raw !== undefined && (
-                <div style={{ position: "absolute", inset: 0, display: "grid", placeContent: "center", textAlign: "center", background: "var(--surface)", borderRadius: 999, margin: compact ? 12 : 16 }}>
-                  <div className="big" style={{ fontSize: compact ? 24 : 32 }}>{num(r.raw, 1, locale)}</div>
-                  <div className="muted" style={{ fontSize: 11 }}>/ 21</div>
-                </div>
-              )}
+    <WidgetShell meta={p.meta} right={<span className="muted num widget-header-meta" style={{ fontSize: 12 }}>{dmy(last.date)}</span>}>
+      <div className="daily-summary" style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "space-around", gap: 16, flexWrap: "wrap", minHeight: 0 }}>
+        <div className="daily-summary-rings" style={isMobile ? undefined : { display: "contents" }}>
+          {[
+            { v: last.recovery, c: colorFor(last.recovery), l: t("m.recovery"), sub: "%" },
+            { v: last.sleepPerf, c: "var(--c2)", l: t("m.sleepPerf"), sub: "%" },
+            { v: last.strain == null ? null : (last.strain / 21) * 100, c: "var(--c3)", l: t("m.strain"), sub: "", raw: last.strain },
+          ].map((r) => (
+            <div key={r.l} style={{ display: "grid", justifyItems: "center", gap: 4, minWidth: 0, maxWidth: "100%" }}>
+              <div style={{ position: "relative" }}>
+                <Ring value={r.v} color={r.c} size={ringSize} stroke={ringStroke} label={r.l} sub={r.sub} />
+                {r.raw !== undefined && (
+                  <div style={{ position: "absolute", inset: 0, display: "grid", placeContent: "center", textAlign: "center", background: "var(--surface)", borderRadius: 999, margin: overlayInset }}>
+                    <div className="big" style={{ fontSize: isMobile ? 20 : compact ? 24 : 32 }}>{num(r.raw, 1, locale)}</div>
+                    <div className="muted" style={{ fontSize: 10 }}>/ 21</div>
+                  </div>
+                )}
+              </div>
+              <span className="tile-title daily-ring-label">{r.l}</span>
             </div>
-            <span className="tile-title">{r.l}</span>
-          </div>
-        ))}
-        {!compact && (
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, minWidth: 170 }}>
-            <Line l={t("m.hrv")} v={`${num(last.hrv, 0, locale)} ms`} />
-            <Line l={t("m.rhr")} v={`${num(last.rhr, 0, locale)} lpm`} />
-            <Line l={t("m.sleepHours")} v={hm(last.sleepHours)} />
-            <Line l={t("m.resp")} v={`${num(last.resp, 1, locale)} rpm`} />
+          ))}
+        </div>
+        {showMetrics && (
+          <div className="daily-summary-metrics" style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "minmax(0, 1fr)", gap: 8, minWidth: isMobile ? 0 : 170 }}>
+            <Line l={t("m.hrv")} v={`${num(last.hrv, 0, locale)}\u00a0ms`} />
+            <Line l={t("m.rhr")} v={`${num(last.rhr, 0, locale)}\u00a0lpm`} />
+            <Line l={t("m.sleepHours")} v={hm(last.sleepHours)} duration />
+            <Line l={t("m.resp")} v={`${num(last.resp, 1, locale)}\u00a0rpm`} />
           </div>
         )}
       </div>
     </WidgetShell>
   );
 }
-const Line = ({ l, v }: { l: string; v: string }) => (
-  <div style={{ display: "flex", justifyContent: "space-between", gap: 16, fontSize: 14 }}><span className="muted">{l}</span><b className="num">{v}</b></div>
+const Line = ({ l, v, duration }: { l: string; v: string; duration?: boolean }) => (
+  <div className={`daily-metric${duration ? " num-duration" : ""}`} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 14, minWidth: 0 }}><span className="muted" style={{ minWidth: 0 }}>{l}</span><b className="num hm" style={{ flex: "none" }}>{v}</b></div>
 );
 
 // ───────── Banda de KPI (ejecutiva) ─────────
 export function KpiStrip({ p }: { p: WidgetProps }) {
   const { days, t, locale } = useApp();
+  const isMobile = useIsMobile();
   const upTo = days.filter((d) => d.date <= p.range.to);
   const cur = win(days, p.range.from, p.range.to);
   const prev = win(days, p.prevRange.from, p.prevRange.to);
@@ -71,19 +82,20 @@ export function KpiStrip({ p }: { p: WidgetProps }) {
   if (!cur.length || !valid(series(cur, "recovery")).length) return <WidgetShell meta={p.meta}><Empty text={t("common.noDataPeriod")} hint={t("common.noDataHint")} /></WidgetShell>;
   return (
     <WidgetShell meta={p.meta}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 14, height: "100%", alignItems: "stretch" }}>
+      <div className="kpi-strip-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 14, height: "100%", alignItems: "stretch", minHeight: 0, overflow: "auto" }}>
         {keys.map((k) => {
           const snap = snapshot(upTo, k);
           const m = mean(series(cur, k));
           const pm = mean(series(prev, k));
           const diff = m != null && pm != null ? m - pm : null;
+          const unit = k === "sleepHours" ? "" : METRICS[k].unit;
           return (
-            <div key={k} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 4, alignContent: "space-between", paddingInline: 4, borderLeft: "2px solid var(--border)", paddingLeft: 12 }}>
-              <span className="tile-title">{t(`m.${k}`)}</span>
-              <span className="big" style={{ fontSize: 30, color: k === "recovery" ? colorFor(snap.value) : undefined }}>{fmtMetric(k, snap.value, locale)}<span className="muted" style={{ fontSize: 13, marginLeft: 4, fontWeight: 400 }}>{METRICS[k].unit}</span></span>
+            <div key={k} className="kpi-strip-item" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 3, alignContent: "start", paddingInline: 4, borderLeft: "2px solid var(--border)", paddingLeft: 12, minWidth: 0 }}>
+              <span className="tile-title" style={{ whiteSpace: "normal", lineHeight: 1.25 }}>{t(`m.${k}`)}</span>
+              <span className="big kpi-val hm" style={{ fontSize: isMobile ? 22 : 28, color: k === "recovery" ? colorFor(snap.value) : undefined }}>{fmtMetric(k, snap.value, locale)}{unit ? <span className="muted" style={{ fontSize: 12, marginLeft: 4, fontWeight: 400 }}>{unit}</span> : null}</span>
               <StatusChip snap={snap} />
-              <span className="muted num" style={{ fontSize: 12 }}>{t("common.avgPeriod")} {fmtMetric(k, m, locale)} · {diff == null ? "—" : `${signed(diff, METRICS[k].decimals, locale)} ${t("common.vsPrev")}`}</span>
-              <Spark values={series(cur, k).slice(-40)} color={METRIC_COLOR[k]} height={22} />
+              <span className="muted num kpi-compare" style={{ fontSize: 12 }}>{t("common.avgPeriod")} {fmtMetric(k, m, locale)}{!isMobile && diff != null ? ` · ${signed(diff, METRICS[k].decimals, locale)} ${t("common.vsPrev")}` : diff != null ? ` · ${signed(diff, METRICS[k].decimals, locale)}` : ""}</span>
+              <div className="kpi-spark"><Spark values={series(cur, k).slice(-40)} color={METRIC_COLOR[k]} height={22} /></div>
             </div>
           );
         })}
@@ -95,15 +107,17 @@ export function KpiStrip({ p }: { p: WidgetProps }) {
 // ───────── Huella (radar) ─────────
 export function HuellaRadarWidget({ p }: { p: WidgetProps }) {
   const { days, t } = useApp();
+  const isMobile = useIsMobile();
   const upTo = days.filter((d) => d.date <= p.range.to);
   const enough = upTo.length >= 30;
+  const radarSize = p.size === "XL" ? (isMobile ? minmaxRadar(300) : 420) : isMobile ? minmaxRadar(260) : 320;
   return (
     <WidgetShell meta={p.meta}>
       {!enough ? (
         <Empty text={t("huella.needMore")} hint={t("common.noDataHint")} />
       ) : (
         <div style={{ height: "100%", display: "grid", gridTemplateRows: "1fr auto", gap: 6 }}>
-          <div style={{ minHeight: 0, display: "grid", placeItems: "center" }}><HuellaRadar days={upTo} size={p.size === "XL" ? 420 : 320} /></div>
+          <div style={{ minHeight: 0, display: "grid", placeItems: "center" }}><HuellaRadar days={upTo} size={radarSize} /></div>
           <div className="muted" style={{ fontSize: 12, display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center" }}>
             <span><span style={{ display: "inline-block", width: 14, height: 3, background: "var(--c1)", verticalAlign: "middle", marginRight: 6 }} />{t("huella.today")}</span>
             <span><span style={{ display: "inline-block", width: 14, borderTop: "2px dashed var(--muted)", verticalAlign: "middle", marginRight: 6 }} />{t("huella.base30")}</span>
@@ -189,7 +203,7 @@ export function PeriodCompare({ p }: { p: WidgetProps }) {
   });
   if (rows.every((r) => r.a == null)) return <WidgetShell meta={p.meta}><Empty text={t("common.noDataPeriod")} hint={t("common.noDataHint")} /></WidgetShell>;
   return (
-    <WidgetShell meta={p.meta} right={<span className="muted" style={{ fontSize: 12 }}>{shortDate(p.range.from, locale)}–{shortDate(p.range.to, locale)} {t("common.vs")} {shortDate(p.prevRange.from, locale)}–{shortDate(p.prevRange.to, locale)}</span>}>
+    <WidgetShell meta={p.meta} right={<span className="muted widget-header-meta" style={{ fontSize: 12 }}>{shortDate(p.range.from, locale)}–{shortDate(p.range.to, locale)} {t("common.vs")} {shortDate(p.prevRange.from, locale)}–{shortDate(p.prevRange.to, locale)}</span>}>
       <div className="table-wrap" style={{ height: "100%", overflow: "auto" }}>
         <table className="t">
           <thead><tr><th>{t("common.metric")}</th><th className="r">{t("common.current")}</th><th className="r">{t("common.previous")}</th><th className="r">Δ</th><th className="r">Δ %</th><th className="r">n</th></tr></thead>

@@ -56,7 +56,7 @@ export function Shell({ children }: { children: ReactNode }) {
         .bottom{display:none}
         @media (max-width:1023px){.shell{grid-template-columns:minmax(0,1fr)!important}.side{display:none}.bottom{display:flex}}
         main.content{padding:24px 28px 40px;max-width:1500px;width:100%;margin-inline:auto}
-        @media (max-width:639px){main.content{padding:16px 14px calc(96px + env(safe-area-inset-bottom))}}
+        @media (max-width:639px){main.content{padding:12px 12px calc(88px + env(safe-area-inset-bottom))}}
       `}</style>
       <aside className="side no-print" aria-label={t("nav.label")}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "4px 10px 16px" }}>
@@ -75,9 +75,10 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <div style={{ minWidth: 0 }}>
         {mode === "demo" && (
-          <div className="no-print" role="status" style={{ background: "color-mix(in srgb, var(--warn) 18%, var(--surface))", borderBottom: "1px solid color-mix(in srgb, var(--warn) 40%, transparent)", padding: "8px 16px", fontSize: 13, display: "flex", gap: 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
-            <FlaskConical size={15} /> <b>{t("demo.banner")}</b> {t("demo.bannerText")}
-            <button className="btn btn-sm" onClick={async () => { await fetch("/api/demo", { method: "DELETE" }); window.location.assign("/login"); }}>{t("demo.exit")}</button>
+          <div className="no-print demo-banner" role="status">
+            <FlaskConical size={13} aria-hidden />
+            <span><b>{t("demo.banner")}</b><span className="demo-banner-detail"> {t("demo.bannerText")}</span><span className="demo-banner-mobile"> {t("demo.bannerShort")}</span></span>
+            <button className="btn btn-sm" type="button" style={{ minHeight: 28, padding: "0 10px", fontSize: 12 }} onClick={async () => { await fetch("/api/demo", { method: "DELETE" }); window.location.assign("/login"); }}>{t("demo.exit")}</button>
           </div>
         )}
         <main className="content">

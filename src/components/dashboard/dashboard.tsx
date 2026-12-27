@@ -11,20 +11,11 @@ import { Dialog, Field, Seg } from "../ui";
 import { PeriodPicker } from "../period-picker";
 import { DashboardGrid } from "./grid";
 import { WidgetLibrary } from "./library";
+import { useMediaQuery } from "@/hooks/media-query";
+
+export { useMediaQuery } from "@/hooks/media-query";
 
 const rid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-
-export function useMediaQuery(q: string) {
-  const [m, setM] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia(q);
-    setM(mq.matches);
-    const f = () => setM(mq.matches);
-    mq.addEventListener("change", f);
-    return () => mq.removeEventListener("change", f);
-  }, [q]);
-  return m;
-}
 
 /** Usa la vista activa de la URL (?v=) o la predeterminada. */
 export function useActiveView() {
@@ -112,8 +103,8 @@ function DashboardInner() {
         <button className="btn btn-sm" onClick={() => setManage(true)}><LayoutGrid size={14} /> {t("views.manage")}</button>
       </div>
 
-      <div className="no-print" style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+      <div className="no-print dashboard-top" style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", minWidth: 0 }}>
           <h1 style={{ fontSize: 26, fontWeight: 650, margin: 0 }}>{viewName}</h1>
           {editing && <span className="chip chip-warn">{t("edit.mode")}</span>}
         </div>
