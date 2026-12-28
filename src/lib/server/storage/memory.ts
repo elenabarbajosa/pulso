@@ -1,4 +1,5 @@
 import type { StorageAdapter, Versioned } from "./adapter";
+import { decodeStored } from "./codec";
 
 type Entry = { v: string; exp: number | null };
 
@@ -22,7 +23,7 @@ export class MemoryAdapter implements StorageAdapter {
 
   async get<T>(key: string) {
     const e = this.live(key);
-    return e ? (JSON.parse(e.v) as T) : null;
+    return e ? decodeStored<T>(e.v, `key=${key}`) : null;
   }
   async set(key: string, value: unknown, opts?: { ttlSeconds?: number }) {
     this.kv.set(key, { v: JSON.stringify(value), exp: opts?.ttlSeconds ? Date.now() + opts.ttlSeconds * 1000 : null });
@@ -42,7 +43,7 @@ export class MemoryAdapter implements StorageAdapter {
   }
   async incr(key: string, ttl: number) {
     const e = this.live(key);
-    const n = (e ? Number(JSON.parse(e.v)) : 0) + 1;
+    const n = (e ? Number(decodeStored<number>(e.v, `key=${key}`) ?? 0) : 0) + 1;
     this.kv.set(key, { v: JSON.stringify(n), exp: e?.exp ?? Date.now() + ttl * 1000 });
     return n;
   }
@@ -53,7 +54,7 @@ export class MemoryAdapter implements StorageAdapter {
   }
   async hget<T>(key: string, field: string) {
     const v = this.hashes.get(key)?.get(field);
-    return v === undefined ? null : (JSON.parse(v) as T);
+    return v === undefined ? null : decodeStored<T>(v, `hash=${key} field=${field}`);
   }
   async hset(key: string, field: string, value: unknown) {
     this.h(key).set(field, JSON.stringify(value));
@@ -63,7 +64,10 @@ export class MemoryAdapter implements StorageAdapter {
   }
   async hgetall<T>(key: string) {
     const out: Record<string, T> = {};
-    for (const [f, v] of this.hashes.get(key) ?? []) out[f] = JSON.parse(v) as T;
+    for (const [f, v] of this.hashes.get(key) ?? []) {
+      const parsed = decodeStored<T>(v, `hash=${key} field=${f}`);
+      if (parsed != null) out[f] = parsed;
+    }
     return out;
   }
   async hdel(key: string, ...fields: string[]) {

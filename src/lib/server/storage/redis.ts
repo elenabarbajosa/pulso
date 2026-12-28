@@ -1,5 +1,6 @@
 import { Redis } from "@upstash/redis";
 import type { StorageAdapter, Versioned } from "./adapter";
+import { decodeStored } from "./codec";
 
 // Todo se serializa a JSON a mano (automaticDeserialization desactivado) para tener un comportamiento
 // idéntico al adaptador en memoria y poder usar scripts Lua sin sorpresas.
@@ -17,11 +18,6 @@ if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
 return n
 `;
 
-const parse = <T>(v: unknown): T | null => {
-  if (v == null) return null;
-  return (typeof v === "string" ? JSON.parse(v) : v) as T;
-};
-
 export class RedisAdapter implements StorageAdapter {
   readonly kind = "redis" as const;
   private r: Redis;
@@ -31,7 +27,7 @@ export class RedisAdapter implements StorageAdapter {
   }
 
   async get<T>(key: string) {
-    return parse<T>(await this.r.get<string>(key));
+    return decodeStored<T>(await this.r.get<string>(key), `key=${key}`);
   }
   async set(key: string, value: unknown, opts?: { ttlSeconds?: number }) {
     const s = JSON.stringify(value);
@@ -49,7 +45,7 @@ export class RedisAdapter implements StorageAdapter {
     return Number(await this.r.eval(INCR_SCRIPT, [key], [String(ttl)]));
   }
   async hget<T>(key: string, field: string) {
-    return parse<T>(await this.r.hget<string>(key, field));
+    return decodeStored<T>(await this.r.hget<string>(key, field), `hash=${key} field=${field}`);
   }
   async hset(key: string, field: string, value: unknown) {
     await this.r.hset(key, { [field]: JSON.stringify(value) });
@@ -62,7 +58,10 @@ export class RedisAdapter implements StorageAdapter {
   async hgetall<T>(key: string) {
     const raw = (await this.r.hgetall<Record<string, string>>(key)) ?? {};
     const out: Record<string, T> = {};
-    for (const [f, v] of Object.entries(raw)) out[f] = parse<T>(v) as T;
+    for (const [f, v] of Object.entries(raw)) {
+      const parsed = decodeStored<T>(v, `hash=${key} field=${f}`);
+      if (parsed != null) out[f] = parsed;
+    }
     return out;
   }
   async hdel(key: string, ...fields: string[]) {

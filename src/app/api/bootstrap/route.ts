@@ -24,13 +24,18 @@ export async function GET(req: Request) {
     ]);
     const tz = prefs?.data.tz ?? "Europe/Madrid";
     const today = todayIn(tz);
-    const days = await readDays(uid, addDays(today, -(BACKFILL_DAYS + 30)), today);
+    let days: Awaited<ReturnType<typeof readDays>> = [];
+    try {
+      days = await readDays(uid, addDays(today, -(BACKFILL_DAYS + 30)), today);
+    } catch (e) {
+      console.error("[api:bootstrap] days load failed", e instanceof Error ? e.message : "error", { uid: uid.slice(0, 8) });
+    }
     return json({
       user: g.user,
       prefs,
       views,
       goals,
-      journal: Object.values(journal),
+      journal: Object.values(journal).filter((e): e is JournalEntry => e != null && typeof e === "object" && "date" in e),
       days,
       connection: toPublicStatus(sync),
       whoopAvailable: hasWhoop(),

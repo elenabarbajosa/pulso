@@ -41,7 +41,21 @@ export class WhoopClient {
       const token = await this.o.getToken(refreshed);
       this.requests++;
       const res = await this.f(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, cache: "no-store" });
-      if (res.ok) return (await res.json()) as T;
+      if (res.ok) {
+        const ct = res.headers.get("content-type") ?? "";
+        const text = await res.text();
+        if (!text) return {} as T;
+        if (!/json/i.test(ct) && !/^[\[{]/.test(text.trim())) {
+          console.warn(`[whoop] non-JSON ${res.status} ${path} ct=${ct || "-"} len=${text.length}`);
+          throw new WhoopApiError(res.status, path);
+        }
+        try {
+          return JSON.parse(text) as T;
+        } catch (e) {
+          console.warn(`[whoop] JSON parse ${path}: ${e instanceof Error ? e.message : "error"} len=${text.length}`);
+          throw new WhoopApiError(res.status, path);
+        }
+      }
       if (res.status === 401 && !refreshed) {
         refreshed = true;
         continue;

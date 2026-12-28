@@ -1,5 +1,6 @@
 import "server-only";
 import { open, seal, type Sealed } from "../crypto";
+import { decodeStored } from "../storage/codec";
 import { getStorage, K } from "../storage";
 import { refreshTokens, WhoopAuthError, type TokenResponse } from "./oauth";
 import { getSyncMeta } from "../users";
@@ -18,7 +19,10 @@ export async function saveTokens(uid: string, t: StoredTokens) {
 export async function loadTokens(uid: string): Promise<StoredTokens | null> {
   const s = await getStorage().get<Sealed>(K.whoopTokens(uid));
   if (!s) return null;
-  return JSON.parse(open(s, `whoop:${uid}`)) as StoredTokens;
+  const plain = open(s, `whoop:${uid}`);
+  const parsed = decodeStored<StoredTokens>(plain, `tokens uid=${uid.slice(0, 8)}…`, { strict: false });
+  if (!parsed || typeof parsed.accessToken !== "string") return null;
+  return parsed;
 }
 
 export const fromResponse = (r: TokenResponse, prevRefresh?: string): StoredTokens => ({

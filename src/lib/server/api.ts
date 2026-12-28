@@ -47,6 +47,7 @@ export async function readBody<T extends z.ZodType>(req: Request, schema: T, max
 /** Respuesta de error segura: no filtra detalles internos. */
 export function safeError(e: unknown, ctx: string) {
   if (e instanceof StorageNotConfigured) return fail(503, "Almacenamiento no configurado");
-  console.error(`[api:${ctx}]`, e instanceof Error ? e.message : "error");
+  const msg = e instanceof Error ? e.message : "error";
+  console.error(`[api:${ctx}]`, msg);
   return fail(500, "Error interno");
 }

@@ -99,9 +99,13 @@ export async function syncUser(
   }
 }
 
+const isDayRecord = (d: unknown): d is DayRecord =>
+  d != null && typeof d === "object" && "date" in d && typeof (d as DayRecord).date === "string";
+
 export async function readDays(uid: string, from: string, to: string): Promise<DayRecord[]> {
   const all = await getStorage().hgetall<DayRecord>(K.days(uid));
   return Object.values(all)
+    .filter(isDayRecord)
     .filter((d) => d.date >= from && d.date <= to)
     .sort((a, b) => a.date.localeCompare(b.date));
 }
